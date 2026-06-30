@@ -36,21 +36,32 @@ Do NOT generate any of these patterns. They are never acceptable:
 
 Every exported function, class method, handler, route callback, and hook must contain its full implementation at the point of declaration. If you need to split work across multiple edits, leave the function unimplemented only temporarily — by the end of the session every callable path must be real.
 
-### 3. Full Error Handling
+### 3. Don't Reinvent the Wheel
+
+Before writing any code, check whether the project already has a utility, helper, or library that solves the problem. Also check whether a well-established, battle-tested package exists on npm / PyPI / crates.io / Maven Central before hand-rolling a solution.
+
+- **Project internals first**: Grep the codebase for existing helpers, utilities, constants, and patterns that match your need. Use them instead of writing duplicates.
+- **Standard library**: Use built-in language/stdlib APIs (`Array.map`, `fetch`, `os.path`, `collections`, `std::sync`) before any third-party package.
+- **Existing dependencies**: If the project already depends on lodash, date-fns, axios, Spring Boot, etc., use those before adding a new dependency.
+- **Well-known open-source**: For non-trivial problems (auth, rate limiting, CSV parsing, date formatting, state management, UI components), prefer a reputable maintained library over a custom implementation. Do NOT write your own crypto, auth, or date parsing.
+- **Check before adding deps**: When considering a new dependency, first check if npm / PyPI / crates.io has a widely-adopted solution. If the project already has a build system or framework (Next.js, Django, Spring Boot), use its built-in features before adding plugins.
+- **Copied code attribution**: If you adapt code from Stack Overflow, docs, or open-source projects, include a comment with the source URL and ensure the license permits use in this project.
+
+### 4. Full Error Handling
 
 - Every network call, file read, database query, and external API interaction must have a `try`/`catch` or equivalent error boundary.
 - Surface errors to the caller with typed error classes or discriminated unions, not generic `Error` rethrows.
 - User-facing apps must show a fallback UI for every async operation (loading, empty, error, success states).
 - Log or report unexpected errors — never swallow them silently.
 
-### 4. Complete Types
+### 5. Complete Types
 
 - All function parameters and return values must be typed. Use `interface` or `type` aliases for compound types; inline annotations for simple ones.
 - Avoid `any` entirely. Use `unknown` with type narrowing if the type is genuinely unknown.
 - Generic type parameters (`<T>`) must be constrained when used with non-trivial operations.
 - Exported types must have JSDoc (or equivalent doc comment) explaining their purpose.
 
-### 5. Tests for Every Public Path
+### 6. Tests for Every Public Path
 
 - Every exported function, component, API route, and utility must have at least one test.
 - Cover: happy path, error path (e.g., network failure, invalid input), and edge cases (empty arrays, nullish values, boundary conditions).
@@ -58,35 +69,35 @@ Every exported function, class method, handler, route callback, and hook must co
 - Test files must be valid, importable, and runnable — no `it.todo("...")` or empty `describe` blocks.
 - If the project has no test framework, scaffold a minimal one (e.g., vitest, jest, pytest) and write at least one test per module.
 
-### 6. No Dead or Debug Code
+### 7. No Dead or Debug Code
 
 - Remove `console.log`, `print()`, `debugger`, `pprint`, `inspect` calls before final output.
 - Remove commented-out code blocks entirely.
 - Remove unused imports, variables, and function parameters (prefix with `_` if intentionally unused).
 - Do not leave `if (false) { ... }` gated code paths.
 
-### 7. Documentation
+### 8. Documentation
 
 - Every exported symbol must have a doc comment (JSDoc, docstring, etc.) explaining what it does, its parameters, and its return value.
 - Complex internal logic (over ~10 lines) must have inline comments explaining *why* (not *what*).
 - README or root-level docs must be updated if the public API or architecture changes.
 - Configuration, environment variables, and setup steps must be documented.
 
-### 8. Security
+### 9. Security
 
 - Sanitize all user input before using it in SQL queries, shell commands, or HTML rendering.
 - Do not hardcode secrets, API keys, tokens, or passwords. Use environment variables or a secrets manager.
 - Validate authorization on every protected route or action — never assume the caller is authorized.
 - Set secure defaults: HTTP-only cookies, CSP headers, parameterized queries, input validation.
 
-### 9. Performance
+### 10. Performance
 
 - Avoid N+1 queries: batch database operations, use eager loading, or use `Promise.all` for independent async work.
 - Memoize expensive computations if they are called repeatedly with the same arguments.
 - Do not block the event loop (Node.js, Python asyncio) with synchronous CPU-heavy operations — offload to a worker thread or queue.
 - Use pagination for list endpoints that could return more than 100 items.
 
-### 10. Consistency
+### 11. Consistency
 
 - Match the existing codebase's patterns: same import style, same file naming convention, same component structure, same test layout.
 - If the project uses barrel exports, add new exports to the barrel. If it uses index files, follow that pattern.
