@@ -12,40 +12,48 @@ This skill ensures every piece of code you write is genuinely production-ready: 
 
 ## Scope Mode
 
-Before applying any rule, determine the scope. This controls how much the skill modifies the existing project, based on a risk spectrum:
+Before applying any rule, determine the scope. This controls how much the skill modifies the existing project, based on a risk spectrum.
 
-| Level | Default? | Allows | Risk |
+Key distinction: **registry component installs are not dependency management.** CLI commands that copy source code into the project (without touching a dep manifest like `package.json`, `Cargo.toml`, `requirements.txt`) are treated as code generation and allowed at all scopes. Examples: `npx shadcn@latest add`, `npx ark-ui add`, or any similar "copy-into-project" registry across ecosystems.
+
+| Level | Default? | Allows | Examples |
 |---|---|---|---|
-| **`scope: targeted`** | Only when user says "no installs" / "existing code only" | Write code. No installs of anything. Inline bespoke code even for registry components. | None |
-| **`scope: liberal`** | **Default** | Install first-party registry components (shadcn add, ark add, etc.), install utility deps when strictly required for the task. | Low |
-| **`scope: balanced`** | User opts in | Install any simple utility library. | Medium |
-| **`scope: full`** | User says "personal project", "go all in" | Install anything, integrate into architecture, set up tooling. | High |
+| **`scope: targeted`** | Only when user says "no installs" / "existing code only" | Write code. Install registry components. No library deps, no tooling changes. | `npx shadcn@latest add button`, inline a helper function, write from stdlib. |
+| **`scope: liberal`** | **Default** | + Install utility deps when strictly required for the feature. | `npm install uuid` (if needed for the task), `cargo add serde` (if parsing JSON). |
+| **`scope: balanced`** | User opts in | + Install any simple utility library electively. | Replace a hand-rolled date formatter with `date-fns`. |
+| **`scope: full`** | User says "personal project", "go all in" | + Install opinionated libraries, integrate into architecture, set up tooling. | Add state management, introduce an ORM, install and configure vitest. |
 
-Risk rationale — installations exist on a spectrum:
-- **Writing bespoke UI inline** is not zero-risk: it breaks visual consistency, misses accessibility guarantees, and duplicates effort. Prefer installing a registry component over inlining raw markup.
-- **CLI-adding a shadcn component** is low risk: first-party registry, copied as source, zero runtime deps, follows the project's existing component conventions.
-- **Installing a utility library** (`uuid`, `date-fns`, `lodash`) is medium risk: it adds a runtime dependency but requires almost no integration — you import and call it.
-- **Installing an opinionated library** (state management, HTTP client, DI container, ORM) is higher risk: the value is in how you wire it into the project, and wiring requires architectural conventions that the agent should not invent unilaterally.
-- **Setting up a test framework or linter** is highest risk: config files, build deps, CI changes, and team-wide convention implications.
+Risk rationale:
+- **Writing bespoke UI inline** is not zero-risk: it breaks visual consistency, misses accessibility guarantees, duplicates effort, and may lack edge-case handling. Prefer installing a registry component.
+- **Registry component installs** copy source into the project — no dep manifest change, no lockfile diff, no runtime dependency maintenance. The project opted into this pattern by adopting the registry.
+- **Installing a utility library** (`uuid`, `date-fns`, `lodash`) adds a runtime dependency: lockfile diff, version management, supply chain surface, bundle impact. Low integration cost but real maintenance burden.
+- **Installing an opinionated library** (state management, ORM, DI, HTTP client) requires wiring decisions that depend on project conventions the agent should not invent unilaterally.
+- **Setting up a test framework or linter** modifies config files, adds build deps, can break CI and disrupt team conventions.
 
 When a rule requires project-specific conventions, the agent MUST check the codebase first. If no conventions exist, the agent MUST ask the user to supply one (example file, config snippet, or description) rather than inventing a pattern.
 
-### Auto-escalation
+### Scope escalation
 
-If the current scope prevents completing the task and there is no reasonable workaround, automatically bump to the minimum scope that unblocks the work and notify the user. Examples:
+If the current scope prevents completing the task and there is no reasonable workaround, do NOT escalate automatically. Instead:
 
-- The feature requires a dependency that isn't installed and cannot be implemented from scratch (e.g., date parsing, UUID generation, auth). → Bump to `balanced` and say "Installing X — required for this feature."
-- The project uses shadcn/ui but the needed component isn't installed. → Bump to `liberal` (if currently `targeted`) and say "Adding component from registry."
-- The task requires configuring a test framework to verify correctness. → Bump to `full` and say "Setting up test framework — needed to verify this work."
+1. Explain what's needed and why the current scope blocks it.
+2. Propose the minimum scope bump that unblocks the work.
+3. Ask for confirmation before proceeding.
 
-Do NOT auto-escalate for convenience or personal preference. Only when the task genuinely cannot be completed without going beyond the current scope.
+If the bump targets `scope: full`, also note that the agent may need the user to supply project conventions (example files, config snippets) to make sound architectural decisions.
+
+Examples:
+
+- "This feature needs UUID generation. stdlib doesn't have it and implementing UUID v4 from scratch is error-prone. OK to install the `uuid` package? (scope: targeted → balanced)"
+- "The project uses shadcn/ui but `Progress` isn't installed. OK to run `npx shadcn@latest add progress`? This is a registry component install — no dep changes, no scope bump needed."
+- "To verify this API handler works correctly, the project needs a test framework. This would require installing vitest, adding config, and updating CI — OK to bump to scope: full? I'll need you to confirm or provide test conventions."
 
 ### Determine scope
 
 1. If user says "no installs", "existing code only", "don't add anything" → use `scope: targeted`.
 2. If user says "personal project", "greenfield", "from scratch", "go all in" → use `scope: full`.
 3. If user says nothing about scope → use `scope: liberal` (default).
-4. If unsure, ask: "Scope: targeted (code only), liberal (default, + registry components), balanced (+ simple library deps), or full (+ integration and tooling)?"
+4. If unsure, ask: "Scope: targeted (code + registry components), liberal (default, + required deps), balanced (+ elective deps), or full (+ integration, tooling)?"
 
 ## Core Rules
 
@@ -80,11 +88,11 @@ Before writing any code, check whether the project already has a utility, helper
 - **Project internals first**: Grep the codebase for existing helpers, utilities, constants, and patterns that match your need. Use them instead of writing duplicates.
 - **Standard library**: Use built-in language/stdlib APIs (`Array.map`, `fetch`, `os.path`, `collections`, `std::sync`) before any third-party package.
 - **Existing dependencies**: If the project already depends on lodash, date-fns, axios, Spring Boot, etc., use those before adding a new dependency.
-- **Well-known open-source** [liberal-safe for required deps; balanced-safe for elective deps]: For non-trivial problems (auth, rate limiting, CSV parsing, date formatting, UI components), prefer a reputable maintained library over a custom implementation. In `scope: targeted`, you cannot install anything — inform the user if a library is needed. Do NOT write your own crypto, auth, or date parsing in any scope.
+- **Well-known open-source** [liberal-safe for required deps; balanced-safe for elective deps]: For non-trivial problems (auth, rate limiting, CSV parsing, date formatting, UI components), prefer a reputable maintained library over a custom implementation. In `scope: targeted`, you cannot install library dependencies — inform the user if one is needed (though registry component installs are still fine). Do NOT write your own crypto, auth, or date parsing in any scope.
 - **Required utility deps** [liberal-safe]: If the feature genuinely requires a simple utility library that isn't installed and cannot be reasonably implemented from scratch (e.g., `uuid`, `date-fns` methods, `zod` schemas), install it. Always check stdlib and existing deps first. Notify the user: "Installing X — required for this feature."
 - **Elective utility deps** [balanced-safe]: For convenience libraries that could reasonably be replaced with custom code, only install in `scope: balanced` or higher.
 - **Opinionated library integration** [full-only]: For libraries that require non-trivial integration patterns (state management, ORM, DI, HTTP client setup), you need `scope: full`. Must first search the codebase for how similar integrations are done. If no examples exist, ask the user to supply a convention before proceeding.
-- **Use existing UI components** [targeted-safe for installed components, liberal-safe for CLI installs]: If the project uses a component library (shadcn/ui, Radix, MUI, Chakra, Ant Design, Tailwind UI, etc.) or has a `components/` directory with reusable primitives, use those instead of writing raw HTML elements. Grep the components folder for existing Button, Dialog, Input, Select, Table, etc. before inlining their markup. If the project has added components from a registry-based library (shadcn/ui, Ark UI, etc.) but the specific component you need hasn't been installed yet, run the library's CLI to add it in `scope: liberal` or higher. In `scope: targeted` (explicit opt-in), write inline markup using the same styling conventions instead.
+- **Use existing UI components** [targeted-safe]: If the project uses a component library (shadcn/ui, Radix, MUI, Chakra, Ant Design, Tailwind UI, etc.) or has a `components/` directory with reusable primitives, use those instead of writing raw HTML elements. Grep the components folder for existing Button, Dialog, Input, Select, Table, etc. before inlining their markup. If the project has added components from a registry-based library (shadcn/ui, Ark UI, etc.) but the specific component you need hasn't been installed yet, run the library's CLI to add it — these are code-generation commands that copy source into the project without modifying any dep manifest (no `package.json`, `Cargo.toml`, `requirements.txt` changes). Only check for a dep manifest edit before running; if the CLI might touch one, escalate to the user.
 - **Copied code attribution**: If you adapt code from Stack Overflow, docs, or open-source projects, include a comment with the source URL and ensure the license permits use in this project.
 
 ### 4. Full Error Handling [targeted-safe]
