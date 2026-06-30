@@ -68,7 +68,6 @@ Before writing any code, check whether the project already has a utility, helper
 - Cover: happy path, error path (e.g., network failure, invalid input), and edge cases (empty arrays, nullish values, boundary conditions).
 - Tests must be in the same language/framework as the project's existing test suite.
 - Test files must be valid, importable, and runnable — no `it.todo("...")` or empty `describe` blocks.
-- If the project has no test framework, scaffold a minimal one (e.g., vitest, jest, pytest) and write at least one test per module.
 
 ### 7. No Dead or Debug Code
 
