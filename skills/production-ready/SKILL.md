@@ -60,14 +60,14 @@ Do NOT generate any of these patterns. They are never acceptable:
 
 Every exported function, class method, handler, route callback, and hook must contain its full implementation at the point of declaration. If you need to split work across multiple edits, leave the function unimplemented only temporarily — by the end of the session every callable path must be real.
 
-### 3. Don't Reinvent the Wheel [targeted-safe]
+### 3. Don't Reinvent the Wheel
 
-Before writing any code, check whether the project already has a utility, helper, or library that solves the problem. Also check whether a well-established, battle-tested package exists on npm / PyPI / crates.io / Maven Central before hand-rolling a solution.
+Before writing any code, check whether the project already has a utility, helper, or library that solves the problem. Also check whether a well-established, battle-tested package exists on npm / PyPI / crates.io / Maven Central before hand-rolling a solution. Sub-rules below have individual scope annotations because installing anything is not allowed in `targeted`.
 
 - **Project internals first**: Grep the codebase for existing helpers, utilities, constants, and patterns that match your need. Use them instead of writing duplicates.
 - **Standard library**: Use built-in language/stdlib APIs (`Array.map`, `fetch`, `os.path`, `collections`, `std::sync`) before any third-party package.
 - **Existing dependencies**: If the project already depends on lodash, date-fns, axios, Spring Boot, etc., use those before adding a new dependency.
-- **Well-known open-source**: For non-trivial problems (auth, rate limiting, CSV parsing, date formatting, state management, UI components), prefer a reputable maintained library over a custom implementation. Do NOT write your own crypto, auth, or date parsing.
+- **Well-known open-source** [targeted-safe as guidance; requires balanced+ to actually install]: For non-trivial problems (auth, rate limiting, CSV parsing, date formatting, state management, UI components), prefer a reputable maintained library over a custom implementation. In `scope: targeted` or `liberal`, implement the feature yourself using stdlib and existing project resources. Do NOT write your own crypto, auth, or date parsing in any scope — either find a library or tell the user a library is needed.
 - **Check before adding deps** [balanced-safe]: When considering a new dependency, first check if npm / PyPI / crates.io has a widely-adopted solution. If the project already has a build system or framework (Next.js, Django, Spring Boot), use its built-in features before adding plugins. For simple utility libraries (`uuid`, `date-fns`, `zod`, etc.) used as drop-in calls, `scope: balanced` suffices. For opinionated libraries that require non-trivial integration patterns (state management, ORM, DI, HTTP client setup), you need `scope: full` — and must first search the codebase for how similar integrations are done. If no examples exist, ask the user to supply a convention before proceeding.
 - **Use existing UI components** [targeted-safe for installed components, liberal-safe for CLI installs]: If the project uses a component library (shadcn/ui, Radix, MUI, Chakra, Ant Design, Tailwind UI, etc.) or has a `components/` directory with reusable primitives, use those instead of writing raw HTML elements. Grep the components folder for existing Button, Dialog, Input, Select, Table, etc. before inlining their markup. If the project has added components from a registry-based library (shadcn/ui, Ark UI, etc.) but the specific component you need hasn't been installed yet, run the library's CLI to add it in `scope: liberal` or higher. In `scope: targeted`, write inline markup using the same styling conventions instead.
 - **Copied code attribution**: If you adapt code from Stack Overflow, docs, or open-source projects, include a comment with the source URL and ensure the license permits use in this project.
@@ -88,9 +88,9 @@ Before writing any code, check whether the project already has a utility, helper
 
 ### 6. Tests for Every Public Path [targeted-safe]
 
-Tests only run for modules that already have a test framework configured in the project. Do not scaffold a test framework or add test infrastructure to projects that lack one — that would disrupt the existing project structure. If the project has no tests at all, write code defensively instead (sections 4, 9) and note the lack of test coverage.
+Tests only apply when the project already has a test framework configured. Do not scaffold a test framework or add test infrastructure to projects that lack one — that would disrupt the existing project structure. If the project has no tests at all, write code defensively instead (sections 4, 9) and note the lack of test coverage.
 
-- Every exported function, component, API route, and utility must have at least one test.
+- Every exported function, component, API route, and utility must have at least one test (only if a test framework already exists).
 - Cover: happy path, error path (e.g., network failure, invalid input), and edge cases (empty arrays, nullish values, boundary conditions).
 - Tests must be in the same language/framework as the project's existing test suite.
 - Test files must be valid, importable, and runnable — no `it.todo("...")` or empty `describe` blocks.
@@ -102,12 +102,10 @@ Tests only run for modules that already have a test framework configured in the 
 - Remove unused imports, variables, and function parameters (prefix with `_` if intentionally unused).
 - Do not leave `if (false) { ... }` gated code paths.
 
-### 8. Documentation [full-only]
+### 8. Documentation
 
-- Every exported symbol must have a doc comment (JSDoc, docstring, etc.) explaining what it does, its parameters, and its return value.
-- Complex internal logic (over ~10 lines) must have inline comments explaining *why* (not *what*).
-- README or root-level docs must be updated if the public API or architecture changes.
-- Configuration, environment variables, and setup steps must be documented.
+- **New code docs** [targeted-safe]: Every exported symbol you create must have a doc comment (JSDoc, docstring, etc.) explaining what it does, its parameters, and its return value. Complex internal logic (over ~10 lines) must have inline comments explaining *why* (not *what*).
+- **Existing project docs** [full-only]: README or root-level docs must be updated if the public API or architecture changes. Configuration, environment variables, and setup steps must be documented.
 
 ### 9. Security [targeted-safe]
 
@@ -139,7 +137,7 @@ Before delivering any code, verify every item on this list. If any item fails, f
 - [ ] Every network/database/filesystem call is wrapped in error handling.
 - [ ] All functions and exported symbols have complete type annotations.
 - [ ] No `any` types without a compelling reason documented inline.
-- [ ] Every exported symbol has a doc comment. [full-only]
+- [ ] Every exported symbol has a doc comment.
 - [ ] Tests exist for every public function, component, and route (only if a test framework already exists in the project).
 - [ ] Tests compile and are structured to pass given the implementation.
 - [ ] No `console.log`, `debugger`, `print()` in production code.
