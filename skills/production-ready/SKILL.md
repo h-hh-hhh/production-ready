@@ -123,13 +123,6 @@ Before delivering any code, verify every item on this list. If any item fails, f
 - [ ] `npm run lint` / `ruff check` / equivalent linter passes (or is explained if it fails for pre-existing reasons).
 - [ ] `npm run typecheck` / `mypy` / equivalent type checker passes.
 
-## Interaction with Other Skills
-
-This skill focuses on *completeness and quality* — not design aesthetics, security testing, or domain-specific logic. It layers on top of other skills:
-- If the user also activates `frontend-design`, produce production-ready *and* visually refined output.
-- If the user also activates `shannon`, ensure the application code is complete before Shannon analyzes it.
-- If no other skill is active, this skill alone guarantees the code is shippable.
-
 ## When NOT to Apply
 
 Do not apply these rules when the user explicitly asks for:
