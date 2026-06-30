@@ -14,25 +14,29 @@ This skill ensures every piece of code you write is genuinely production-ready: 
 
 Before applying any rule, determine the scope. This controls how much the skill modifies the existing project, based on a risk spectrum:
 
-| Level | Allows | Examples |
+| Level | Allows | Risk |
 |---|---|---|
-| **`scope: targeted`** (default) | Write code only. No installs, no project changes. | Inline a button instead of CLI-adding it. Use what's already installed. |
-| **`scope: liberal`** | Install pre-built components from registries the project already uses. | `npx shadcn@latest add progress`, `npx ark-ui add tooltip`. These are copied into the codebase, add no runtime deps, and follow existing conventions. |
-| **`scope: full`** | Add new library dependencies and set up dev tooling. | `npm install uuid`, `pip install requests`, `npm install -D vitest` + config files + CI changes. |
+| **`scope: targeted`** (default) | Write code. No installs of anything. | None |
+| **`scope: liberal`** | Install first-party registry components (shadcn add, ark add, etc.). | Low — copied source, no runtime deps |
+| **`scope: balanced`** | Install library dependencies as drop-in utilities. | Medium — adds runtime deps, but used in simple ways |
+| **`scope: full`** | Install, integrate into architecture, set up tooling. | High — requires project-specific conventions |
 
-Risk rationale — not all installs are equal:
-- **CLI-adding a shadcn component** is low risk: it's a first-party registry component the project already opted into, copied as source with zero runtime deps.
-- **Installing a library from npm/PyPI** is medium risk: it introduces a runtime dependency that must be kept updated and could conflict.
-- **Setting up a test framework or linter** is high risk: it modifies config files, adds build dependencies, and can break CI or disrupt team conventions.
+Risk rationale — installations exist on a spectrum:
+- **CLI-adding a shadcn component** is low risk: first-party registry, copied as source, zero runtime deps, follows the project's existing component conventions.
+- **Installing a utility library** (`uuid`, `date-fns`, `lodash`) is medium risk: it adds a runtime dependency but requires almost no integration — you import and call it.
+- **Installing an opinionated library** (state management, HTTP client, DI container, ORM) is higher risk: the value is in how you wire it into the project, and wiring requires architectural conventions that the agent should not invent unilaterally.
+- **Setting up a test framework or linter** is highest risk: config files, build deps, CI changes, and team-wide convention implications.
+
+When a rule requires project-specific conventions, the agent MUST check the codebase first. If no conventions exist, the agent MUST ask the user to supply one (example file, config snippet, or description) rather than inventing a pattern.
 
 To determine scope:
 1. If the user says "personal project", "greenfield", "from scratch", or "go all in" → use `scope: full`.
 2. If the user says nothing about scope → use `scope: targeted`.
-3. If unsure, ask: "Do you want me to only touch the new code (targeted), also install components from the registry (liberal), or go all-in with new dependencies and tooling (full)?"
+3. If unsure, ask: "Scope: targeted (code only), liberal (+ registry components), balanced (+ simple library deps), or full (+ integration and tooling)?"
 
 ## Core Rules
 
-You MUST follow every rule below. No exceptions. Rules are annotated with their minimum scope: `[targeted-safe]`, `[liberal-safe]`, or `[full-only]`.
+You MUST follow every rule below. No exceptions. Rules are annotated with their minimum scope: `[targeted-safe]`, `[liberal-safe]`, `[balanced-safe]`, or `[full-only]`.
 
 ### 1. Zero Stubs or Placeholders [targeted-safe]
 
@@ -64,7 +68,7 @@ Before writing any code, check whether the project already has a utility, helper
 - **Standard library**: Use built-in language/stdlib APIs (`Array.map`, `fetch`, `os.path`, `collections`, `std::sync`) before any third-party package.
 - **Existing dependencies**: If the project already depends on lodash, date-fns, axios, Spring Boot, etc., use those before adding a new dependency.
 - **Well-known open-source**: For non-trivial problems (auth, rate limiting, CSV parsing, date formatting, state management, UI components), prefer a reputable maintained library over a custom implementation. Do NOT write your own crypto, auth, or date parsing.
-- **Check before adding deps** [full-only]: When considering a new dependency, first check if npm / PyPI / crates.io has a widely-adopted solution. If the project already has a build system or framework (Next.js, Django, Spring Boot), use its built-in features before adding plugins.
+- **Check before adding deps** [balanced-safe]: When considering a new dependency, first check if npm / PyPI / crates.io has a widely-adopted solution. If the project already has a build system or framework (Next.js, Django, Spring Boot), use its built-in features before adding plugins. For simple utility libraries (`uuid`, `date-fns`, `zod`, etc.) used as drop-in calls, `scope: balanced` suffices. For opinionated libraries that require non-trivial integration patterns (state management, ORM, DI, HTTP client setup), you need `scope: full` — and must first search the codebase for how similar integrations are done. If no examples exist, ask the user to supply a convention before proceeding.
 - **Use existing UI components** [targeted-safe for installed components, liberal-safe for CLI installs]: If the project uses a component library (shadcn/ui, Radix, MUI, Chakra, Ant Design, Tailwind UI, etc.) or has a `components/` directory with reusable primitives, use those instead of writing raw HTML elements. Grep the components folder for existing Button, Dialog, Input, Select, Table, etc. before inlining their markup. If the project has added components from a registry-based library (shadcn/ui, Ark UI, etc.) but the specific component you need hasn't been installed yet, run the library's CLI to add it in `scope: liberal` or higher. In `scope: targeted`, write inline markup using the same styling conventions instead.
 - **Copied code attribution**: If you adapt code from Stack Overflow, docs, or open-source projects, include a comment with the source URL and ensure the license permits use in this project.
 
@@ -127,7 +131,7 @@ Tests only run for modules that already have a test framework configured in the 
 
 ## Verification Checklist
 
-Before delivering any code, verify every item on this list. If any item fails, fix it before presenting the result. Items annotated with `[full-only]` are only enforced in `scope: full`; `[liberal-safe]` items are enforced in `scope: liberal` and above.
+Before delivering any code, verify every item on this list. If any item fails, fix it before presenting the result. Items annotated with their minimum scope are only enforced at that level or above.
 
 - [ ] No `throw new Error("not implemented")` or equivalent stubs exist.
 - [ ] No `TODO` / `FIXME` / `HACK` / `XXX` comments remain in production code.
