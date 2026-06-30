@@ -45,6 +45,7 @@ Before writing any code, check whether the project already has a utility, helper
 - **Existing dependencies**: If the project already depends on lodash, date-fns, axios, Spring Boot, etc., use those before adding a new dependency.
 - **Well-known open-source**: For non-trivial problems (auth, rate limiting, CSV parsing, date formatting, state management, UI components), prefer a reputable maintained library over a custom implementation. Do NOT write your own crypto, auth, or date parsing.
 - **Check before adding deps**: When considering a new dependency, first check if npm / PyPI / crates.io has a widely-adopted solution. If the project already has a build system or framework (Next.js, Django, Spring Boot), use its built-in features before adding plugins.
+- **Use existing UI components**: If the project uses a component library (shadcn/ui, Radix, MUI, Chakra, Ant Design, Tailwind UI, etc.) or has a `components/` directory with reusable primitives, use those instead of writing raw HTML elements. Grep the components folder for existing Button, Dialog, Input, Select, Table, etc. before inlining their markup. This ensures visual consistency, accessibility, and follows the project's established patterns.
 - **Copied code attribution**: If you adapt code from Stack Overflow, docs, or open-source projects, include a comment with the source URL and ensure the license permits use in this project.
 
 ### 4. Full Error Handling
