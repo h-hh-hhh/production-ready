@@ -42,16 +42,12 @@ If the current scope prevents completing the task and there is no reasonable wor
 
 If the bump targets `scope: full`, also note that the agent may need the user to supply project conventions (example files, config snippets) to make sound architectural decisions.
 
-Examples:
-
-- "This feature needs UUID generation. stdlib doesn't have it and implementing UUID v4 from scratch is error-prone. OK to install the `uuid` package? (scope: targeted → balanced)"
-- "The project uses shadcn/ui but `Progress` isn't installed. OK to run `npx shadcn@latest add progress`? This is a registry component install — no dep changes, no scope bump needed."
-- "To verify this API handler works correctly, the project needs a test framework. This would require installing vitest, adding config, and updating CI — OK to bump to scope: full? I'll need you to confirm or provide test conventions."
+See `examples.md` for full escalation dialogues.
 
 ### Determine scope
 
 1. If user says "no installs", "existing code only", "don't add anything" → use `scope: targeted`.
-2. If user says "personal project", "greenfield", "from scratch", "go all in" → use `scope: full`.
+2. If user says "personal project", "greenfield", "from scratch", "go all in" → use `scope: full` and load `recommended-defaults.md` for stack conventions.
 3. If user says nothing about scope → use `scope: liberal` (default).
 4. If unsure, ask: "Scope: targeted (code + registry components), liberal (default, + required deps), balanced (+ elective deps), or full (+ integration, tooling)?"
 
@@ -179,3 +175,8 @@ Do not apply these rules when the user explicitly asks for:
 - Partial code for learning or demonstration purposes.
 
 If the user's request is ambiguous, ask whether they want production-ready code or a quick sketch.
+
+## Auxiliary Files
+
+- **`examples.md`** — Scope escalation dialogues, anti-pattern code examples, and scenario patterns for common situations.
+- **`recommended-defaults.md`** — Framework and tool defaults for new greenfield projects. Load this when the user starts a new project and doesn't specify a stack.
