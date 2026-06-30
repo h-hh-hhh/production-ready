@@ -12,19 +12,27 @@ This skill ensures every piece of code you write is genuinely production-ready: 
 
 ## Scope Mode
 
-Before applying any rule, determine the scope. This controls how much the skill modifies the existing project:
+Before applying any rule, determine the scope. This controls how much the skill modifies the existing project, based on a risk spectrum:
 
-- **`scope: targeted`** (default) — Only touch files directly related to the feature or fix being implemented. Do NOT install new dependencies, add dev tooling, modify CI/CD, update README/docs, or reconfigure the project. The project came as-is; leave its structure and tooling untouched.
-- **`scope: full`** — Full production-ready treatment: install deps, add shadcn components, set up linting/typechecking if missing, update docs, and enforce all rules aggressively. Only use this when the user explicitly says the project is a greenfield or personal project, or when they say "go all in" or "do whatever it takes".
+| Level | Allows | Examples |
+|---|---|---|
+| **`scope: targeted`** (default) | Write code only. No installs, no project changes. | Inline a button instead of CLI-adding it. Use what's already installed. |
+| **`scope: liberal`** | Install pre-built components from registries the project already uses. | `npx shadcn@latest add progress`, `npx ark-ui add tooltip`. These are copied into the codebase, add no runtime deps, and follow existing conventions. |
+| **`scope: full`** | Add new library dependencies and set up dev tooling. | `npm install uuid`, `pip install requests`, `npm install -D vitest` + config files + CI changes. |
+
+Risk rationale — not all installs are equal:
+- **CLI-adding a shadcn component** is low risk: it's a first-party registry component the project already opted into, copied as source with zero runtime deps.
+- **Installing a library from npm/PyPI** is medium risk: it introduces a runtime dependency that must be kept updated and could conflict.
+- **Setting up a test framework or linter** is high risk: it modifies config files, adds build dependencies, and can break CI or disrupt team conventions.
 
 To determine scope:
 1. If the user says "personal project", "greenfield", "from scratch", or "go all in" → use `scope: full`.
 2. If the user says nothing about scope → use `scope: targeted`.
-3. If unsure, ask: "Do you want me to only touch the new code (targeted), or is it OK to install dependencies and modify project config (full)?"
+3. If unsure, ask: "Do you want me to only touch the new code (targeted), also install components from the registry (liberal), or go all-in with new dependencies and tooling (full)?"
 
 ## Core Rules
 
-You MUST follow every rule below. No exceptions. Rules that risk existing project structure are annotated with [targeted-safe] or [full-only].
+You MUST follow every rule below. No exceptions. Rules are annotated with their minimum scope: `[targeted-safe]`, `[liberal-safe]`, or `[full-only]`.
 
 ### 1. Zero Stubs or Placeholders [targeted-safe]
 
@@ -57,7 +65,7 @@ Before writing any code, check whether the project already has a utility, helper
 - **Existing dependencies**: If the project already depends on lodash, date-fns, axios, Spring Boot, etc., use those before adding a new dependency.
 - **Well-known open-source**: For non-trivial problems (auth, rate limiting, CSV parsing, date formatting, state management, UI components), prefer a reputable maintained library over a custom implementation. Do NOT write your own crypto, auth, or date parsing.
 - **Check before adding deps** [full-only]: When considering a new dependency, first check if npm / PyPI / crates.io has a widely-adopted solution. If the project already has a build system or framework (Next.js, Django, Spring Boot), use its built-in features before adding plugins.
-- **Use existing UI components** [targeted-safe for installed components, full-only for CLI installs]: If the project uses a component library (shadcn/ui, Radix, MUI, Chakra, Ant Design, Tailwind UI, etc.) or has a `components/` directory with reusable primitives, use those instead of writing raw HTML elements. Grep the components folder for existing Button, Dialog, Input, Select, Table, etc. before inlining their markup. If the project has added components from a registry-based library (shadcn/ui, Ark UI, etc.) but the specific component you need hasn't been installed yet, only run the library's CLI to add it in `scope: full`. In `scope: targeted`, write inline markup using the same styling conventions instead.
+- **Use existing UI components** [targeted-safe for installed components, liberal-safe for CLI installs]: If the project uses a component library (shadcn/ui, Radix, MUI, Chakra, Ant Design, Tailwind UI, etc.) or has a `components/` directory with reusable primitives, use those instead of writing raw HTML elements. Grep the components folder for existing Button, Dialog, Input, Select, Table, etc. before inlining their markup. If the project has added components from a registry-based library (shadcn/ui, Ark UI, etc.) but the specific component you need hasn't been installed yet, run the library's CLI to add it in `scope: liberal` or higher. In `scope: targeted`, write inline markup using the same styling conventions instead.
 - **Copied code attribution**: If you adapt code from Stack Overflow, docs, or open-source projects, include a comment with the source URL and ensure the license permits use in this project.
 
 ### 4. Full Error Handling [targeted-safe]
@@ -119,7 +127,7 @@ Tests only run for modules that already have a test framework configured in the 
 
 ## Verification Checklist
 
-Before delivering any code, verify every item on this list. If any item fails, fix it before presenting the result. Items marked [full-only] are skipped in `scope: targeted`.
+Before delivering any code, verify every item on this list. If any item fails, fix it before presenting the result. Items annotated with `[full-only]` are only enforced in `scope: full`; `[liberal-safe]` items are enforced in `scope: liberal` and above.
 
 - [ ] No `throw new Error("not implemented")` or equivalent stubs exist.
 - [ ] No `TODO` / `FIXME` / `HACK` / `XXX` comments remain in production code.
