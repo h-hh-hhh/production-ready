@@ -163,8 +163,8 @@ Before delivering any code, verify every item on this list. If any item fails, f
 - [ ] No unused imports or variables.
 - [ ] No hardcoded secrets or credentials.
 - [ ] New code follows the project's existing conventions (file naming, imports, patterns).
-- [ ] `npm run lint` / `ruff check` / equivalent linter passes (only if the project already has it configured; skip otherwise). [full-only]
-- [ ] `npm run typecheck` / `mypy` / equivalent type checker passes (only if the project already has it configured; skip otherwise). [full-only]
+- [ ] `npm run lint` / `ruff check` / equivalent linter passes (only if the project already has it configured; skip otherwise).
+- [ ] `npm run typecheck` / `mypy` / equivalent type checker passes (only if the project already has it configured; skip otherwise).
 
 ## When NOT to Apply
 
