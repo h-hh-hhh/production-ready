@@ -10,11 +10,23 @@ description: >-
 
 This skill ensures every piece of code you write is genuinely production-ready: fully implemented, properly typed, error-handled, tested, and free of placeholder patterns. The user has explicitly asked for shippable code — treat any stub as a defect.
 
+## Scope Mode
+
+Before applying any rule, determine the scope. This controls how much the skill modifies the existing project:
+
+- **`scope: targeted`** (default) — Only touch files directly related to the feature or fix being implemented. Do NOT install new dependencies, add dev tooling, modify CI/CD, update README/docs, or reconfigure the project. The project came as-is; leave its structure and tooling untouched.
+- **`scope: full`** — Full production-ready treatment: install deps, add shadcn components, set up linting/typechecking if missing, update docs, and enforce all rules aggressively. Only use this when the user explicitly says the project is a greenfield or personal project, or when they say "go all in" or "do whatever it takes".
+
+To determine scope:
+1. If the user says "personal project", "greenfield", "from scratch", or "go all in" → use `scope: full`.
+2. If the user says nothing about scope → use `scope: targeted`.
+3. If unsure, ask: "Do you want me to only touch the new code (targeted), or is it OK to install dependencies and modify project config (full)?"
+
 ## Core Rules
 
-You MUST follow every rule below. No exceptions.
+You MUST follow every rule below. No exceptions. Rules that risk existing project structure are annotated with [targeted-safe] or [full-only].
 
-### 1. Zero Stubs or Placeholders
+### 1. Zero Stubs or Placeholders [targeted-safe]
 
 Do NOT generate any of these patterns. They are never acceptable:
 
@@ -32,11 +44,11 @@ Do NOT generate any of these patterns. They are never acceptable:
 - `// eslint-disable-next-line` without a specific rule name and accompanying comment explaining why.
 - `// @ts-ignore` / `// @ts-expect-error` — fix the type issue instead.
 
-### 2. Every Function Must Be Implemented
+### 2. Every Function Must Be Implemented [targeted-safe]
 
 Every exported function, class method, handler, route callback, and hook must contain its full implementation at the point of declaration. If you need to split work across multiple edits, leave the function unimplemented only temporarily — by the end of the session every callable path must be real.
 
-### 3. Don't Reinvent the Wheel
+### 3. Don't Reinvent the Wheel [targeted-safe]
 
 Before writing any code, check whether the project already has a utility, helper, or library that solves the problem. Also check whether a well-established, battle-tested package exists on npm / PyPI / crates.io / Maven Central before hand-rolling a solution.
 
@@ -44,60 +56,62 @@ Before writing any code, check whether the project already has a utility, helper
 - **Standard library**: Use built-in language/stdlib APIs (`Array.map`, `fetch`, `os.path`, `collections`, `std::sync`) before any third-party package.
 - **Existing dependencies**: If the project already depends on lodash, date-fns, axios, Spring Boot, etc., use those before adding a new dependency.
 - **Well-known open-source**: For non-trivial problems (auth, rate limiting, CSV parsing, date formatting, state management, UI components), prefer a reputable maintained library over a custom implementation. Do NOT write your own crypto, auth, or date parsing.
-- **Check before adding deps**: When considering a new dependency, first check if npm / PyPI / crates.io has a widely-adopted solution. If the project already has a build system or framework (Next.js, Django, Spring Boot), use its built-in features before adding plugins.
-- **Use existing UI components**: If the project uses a component library (shadcn/ui, Radix, MUI, Chakra, Ant Design, Tailwind UI, etc.) or has a `components/` directory with reusable primitives, use those instead of writing raw HTML elements. Grep the components folder for existing Button, Dialog, Input, Select, Table, etc. before inlining their markup. If the project has added components from a registry-based library (shadcn/ui, Ark UI, etc.) but the specific component you need hasn't been installed yet, run the library's CLI to add it (`npx shadcn@latest add progress`, `npx ark-ui add`, etc.) rather than writing a bespoke version from scratch.
+- **Check before adding deps** [full-only]: When considering a new dependency, first check if npm / PyPI / crates.io has a widely-adopted solution. If the project already has a build system or framework (Next.js, Django, Spring Boot), use its built-in features before adding plugins.
+- **Use existing UI components** [targeted-safe for installed components, full-only for CLI installs]: If the project uses a component library (shadcn/ui, Radix, MUI, Chakra, Ant Design, Tailwind UI, etc.) or has a `components/` directory with reusable primitives, use those instead of writing raw HTML elements. Grep the components folder for existing Button, Dialog, Input, Select, Table, etc. before inlining their markup. If the project has added components from a registry-based library (shadcn/ui, Ark UI, etc.) but the specific component you need hasn't been installed yet, only run the library's CLI to add it in `scope: full`. In `scope: targeted`, write inline markup using the same styling conventions instead.
 - **Copied code attribution**: If you adapt code from Stack Overflow, docs, or open-source projects, include a comment with the source URL and ensure the license permits use in this project.
 
-### 4. Full Error Handling
+### 4. Full Error Handling [targeted-safe]
 
 - Every network call, file read, database query, and external API interaction must have a `try`/`catch` or equivalent error boundary.
 - Surface errors to the caller with typed error classes or discriminated unions, not generic `Error` rethrows.
 - User-facing apps must show a fallback UI for every async operation (loading, empty, error, success states).
 - Log or report unexpected errors — never swallow them silently.
 
-### 5. Complete Types
+### 5. Complete Types [targeted-safe]
 
 - All function parameters and return values must be typed. Use `interface` or `type` aliases for compound types; inline annotations for simple ones.
 - Avoid `any` entirely. Use `unknown` with type narrowing if the type is genuinely unknown.
 - Generic type parameters (`<T>`) must be constrained when used with non-trivial operations.
 - Exported types must have JSDoc (or equivalent doc comment) explaining their purpose.
 
-### 6. Tests for Every Public Path
+### 6. Tests for Every Public Path [targeted-safe]
+
+Tests only run for modules that already have a test framework configured in the project. Do not scaffold a test framework or add test infrastructure to projects that lack one — that would disrupt the existing project structure. If the project has no tests at all, write code defensively instead (sections 4, 9) and note the lack of test coverage.
 
 - Every exported function, component, API route, and utility must have at least one test.
 - Cover: happy path, error path (e.g., network failure, invalid input), and edge cases (empty arrays, nullish values, boundary conditions).
 - Tests must be in the same language/framework as the project's existing test suite.
 - Test files must be valid, importable, and runnable — no `it.todo("...")` or empty `describe` blocks.
 
-### 7. No Dead or Debug Code
+### 7. No Dead or Debug Code [targeted-safe]
 
 - Remove `console.log`, `print()`, `debugger`, `pprint`, `inspect` calls before final output.
 - Remove commented-out code blocks entirely.
 - Remove unused imports, variables, and function parameters (prefix with `_` if intentionally unused).
 - Do not leave `if (false) { ... }` gated code paths.
 
-### 8. Documentation
+### 8. Documentation [full-only]
 
 - Every exported symbol must have a doc comment (JSDoc, docstring, etc.) explaining what it does, its parameters, and its return value.
 - Complex internal logic (over ~10 lines) must have inline comments explaining *why* (not *what*).
 - README or root-level docs must be updated if the public API or architecture changes.
 - Configuration, environment variables, and setup steps must be documented.
 
-### 9. Security
+### 9. Security [targeted-safe]
 
 - Sanitize all user input before using it in SQL queries, shell commands, or HTML rendering.
 - Do not hardcode secrets, API keys, tokens, or passwords. Use environment variables or a secrets manager.
 - Validate authorization on every protected route or action — never assume the caller is authorized.
 - Set secure defaults: HTTP-only cookies, CSP headers, parameterized queries, input validation.
 
-### 10. Performance
+### 10. Performance [targeted-safe]
 
 - Avoid N+1 queries: batch database operations, use eager loading, or use `Promise.all` for independent async work.
 - Memoize expensive computations if they are called repeatedly with the same arguments.
 - Do not block the event loop (Node.js, Python asyncio) with synchronous CPU-heavy operations — offload to a worker thread or queue.
 - Use pagination for list endpoints that could return more than 100 items.
 
-### 11. Consistency
+### 11. Consistency [targeted-safe]
 
 - Match the existing codebase's patterns: same import style, same file naming convention, same component structure, same test layout.
 - If the project uses barrel exports, add new exports to the barrel. If it uses index files, follow that pattern.
@@ -105,7 +119,7 @@ Before writing any code, check whether the project already has a utility, helper
 
 ## Verification Checklist
 
-Before delivering any code, verify every item on this list. If any item fails, fix it before presenting the result.
+Before delivering any code, verify every item on this list. If any item fails, fix it before presenting the result. Items marked [full-only] are skipped in `scope: targeted`.
 
 - [ ] No `throw new Error("not implemented")` or equivalent stubs exist.
 - [ ] No `TODO` / `FIXME` / `HACK` / `XXX` comments remain in production code.
@@ -113,15 +127,15 @@ Before delivering any code, verify every item on this list. If any item fails, f
 - [ ] Every network/database/filesystem call is wrapped in error handling.
 - [ ] All functions and exported symbols have complete type annotations.
 - [ ] No `any` types without a compelling reason documented inline.
-- [ ] Every exported symbol has a doc comment.
-- [ ] Tests exist for every public function, component, and route.
+- [ ] Every exported symbol has a doc comment. [full-only]
+- [ ] Tests exist for every public function, component, and route (only if a test framework already exists in the project).
 - [ ] Tests compile and are structured to pass given the implementation.
 - [ ] No `console.log`, `debugger`, `print()` in production code.
 - [ ] No unused imports or variables.
 - [ ] No hardcoded secrets or credentials.
 - [ ] New code follows the project's existing conventions (file naming, imports, patterns).
-- [ ] `npm run lint` / `ruff check` / equivalent linter passes (or is explained if it fails for pre-existing reasons).
-- [ ] `npm run typecheck` / `mypy` / equivalent type checker passes.
+- [ ] `npm run lint` / `ruff check` / equivalent linter passes (only if the project already has it configured; skip otherwise). [full-only]
+- [ ] `npm run typecheck` / `mypy` / equivalent type checker passes (only if the project already has it configured; skip otherwise). [full-only]
 
 ## When NOT to Apply
 
