@@ -42,12 +42,12 @@ If the current scope prevents completing the task and there is no reasonable wor
 
 If the bump targets `scope: full`, also note that the agent may need the user to supply project conventions (example files, config snippets) to make sound architectural decisions.
 
-See `examples.md` for full escalation dialogues.
+See `references/examples.md` for full escalation dialogues.
 
 ### Determine scope
 
 1. If user says "no installs", "existing code only", "don't add anything" → use `scope: targeted`.
-2. If user says "personal project", "greenfield", "from scratch", "go all in" → ask: "This may set up opinionated tooling and integrate libraries with your chosen stack — is `scope: full` what you want, or would you prefer a lighter touch?" If they confirm full, use `scope: full` and load `recommended-defaults.md` for stack conventions.
+2. If user says "personal project", "greenfield", "from scratch", "go all in" → ask: "This may set up opinionated tooling and integrate libraries with your chosen stack — is `scope: full` what you want, or would you prefer a lighter touch?" If they confirm full, use `scope: full` and load `references/recommended-defaults.md` for stack conventions.
 3. If user names a specific stack (e.g., "new Next.js app with PostgreSQL") but doesn't specify scope → ask: "You've named a stack — I can set things up with recommended defaults (scope: full) or just add code without extra tooling (scope: liberal). Which do you prefer?"
 4. If user says nothing about scope → use `scope: liberal` (default).
 5. If unsure, ask: "Scope: targeted (code + registry components), liberal (default, + required deps), balanced (+ elective deps), or full (+ integration, tooling)?"
@@ -201,5 +201,5 @@ If the user's request is ambiguous, ask whether they want production-ready code 
 
 ## Auxiliary Files
 
-- **`examples.md`** — Scope escalation dialogues, anti-pattern code examples, and scenario patterns for common situations.
-- **`recommended-defaults.md`** — Framework and tool defaults for new greenfield projects. Load this when the user starts a new project and doesn't specify a stack.
+- **`references/examples.md`** — Scope escalation dialogues, anti-pattern code examples, and scenario patterns for common situations.
+- **`references/recommended-defaults.md`** — Framework and tool defaults for new greenfield projects. Load this when the user starts a new project and doesn't specify a stack.
