@@ -15,7 +15,7 @@ Coverage target: aim for 80%+ on new code for all stacks. When the user specifie
 | Testing | Vitest + @testing-library/react | Fast, Vite-native, good React integration |
 | Linting | ESLint + typescript-eslint (flat config) | Industry standard for JS/TS projects |
 | Formatting | Prettier | Zero-config, consistent formatting |
-| Coverage | Vitest `--coverage` via `@vitest/coverage-v8` | Track coverage (see default target above) |
+| Coverage | Vitest `--coverage` via `@vitest/coverage-v8` | Track coverage — 80%+ target for new code |
 
 ## Web (Backend — Node.js)
 
@@ -26,7 +26,7 @@ Coverage target: aim for 80%+ on new code for all stacks. When the user specifie
 | Validation | Zod | Runtime validation with inferred types |
 | Database | Drizzle ORM (SQL) or Prisma | Type-safe query builders |
 | Testing | Vitest | Consistent with frontend tooling |
-| Coverage | Vitest `--coverage` | Track coverage (see default target above) |
+| Coverage | Vitest `--coverage` | Track coverage — 80%+ target for new code |
 
 ## Web (Backend — Python)
 
@@ -39,7 +39,7 @@ Coverage target: aim for 80%+ on new code for all stacks. When the user specifie
 | Testing | pytest | Standard for Python |
 | Linting | ruff | Fast Rust-based linter replacing flake8/isort |
 | Formatting | ruff format | Ruff also handles formatting; consistent with linting |
-| Coverage | pytest-cov | Track coverage (see default target above) |
+| Coverage | pytest-cov | Track coverage — 80%+ target for new code |
 
 ## Web (Backend — Rust)
 
@@ -49,7 +49,7 @@ Coverage target: aim for 80%+ on new code for all stacks. When the user specifie
 | ORM | SeaORM or Diesel | Mature, type-safe |
 | Testing | Built-in `#[cfg(test)]` | Rust stdlib, no extra deps |
 | Linting | clippy | Official Rust linter |
-| Coverage | cargo-tarpaulin or cargo-llvm-cov | Track coverage (see default target above) |
+| Coverage | cargo-tarpaulin or cargo-llvm-cov | Track coverage — 80%+ target for new code |
 
 ## Web (Backend — Go)
 
@@ -59,7 +59,7 @@ Coverage target: aim for 80%+ on new code for all stacks. When the user specifie
 | Database | sqlx or GORM | Type-safe or ORM-based |
 | Testing | Built-in `testing` package | Go stdlib, no extra deps |
 | Linting | golangci-lint | Comprehensive linter suite |
-| Coverage | `go test -coverprofile` | Built-in (see default target above) |
+| Coverage | `go test -coverprofile` | Built-in — 80%+ target for new code |
 
 ## Web (Backend — Java/Kotlin)
 
@@ -70,7 +70,7 @@ Coverage target: aim for 80%+ on new code for all stacks. When the user specifie
 | Database | Hibernate (JPA) or jOOQ | Mature ORM or type-safe SQL |
 | Testing | JUnit 5 + Mockito | Standard Java testing |
 | Linting | Checkstyle (Java) / detekt (Kotlin) | Enforce code style |
-| Coverage | JaCoCo | Track coverage (see default target above) |
+| Coverage | JaCoCo | Track coverage — 80%+ target for new code |
 
 ## General
 

@@ -19,9 +19,9 @@ Key distinction: **registry component installs are not dependency management.** 
 | Level | Selection trigger | Allows | Examples |
 |---|---|---|---|
 | **`scope: targeted`** | Only when user says "no installs" / "existing code only" | Write code. Install registry components. No library deps, no tooling changes. | `npx shadcn@latest add button`, inline a helper function, write from stdlib. |
-| **`scope: liberal`** | **Default** | + Install utility deps when strictly required for the feature. | `npm install uuid` (if needed for the task), `cargo add serde` (if parsing JSON). |
-| **`scope: balanced`** | User opts in | + Install any simple utility library electively. | Replace a hand-rolled date formatter with `date-fns`. |
-| **`scope: full`** | User says "greenfield", "go all in", or confirms after clarifying question | + Install opinionated libraries, integrate into architecture, set up tooling. | Add state management, introduce an ORM, install and configure vitest. |
+| **`scope: liberal`** | **Default** | Write code, install registry components, and install utility deps when strictly required for the feature. | `npm install uuid` (if needed for the task), `cargo add serde` (if parsing JSON). |
+| **`scope: balanced`** | User opts in | Everything in liberal, plus install any simple utility library electively. | Replace a hand-rolled date formatter with `date-fns`. |
+| **`scope: full`** | User says "greenfield", "go all in", or confirms after clarifying question | Everything in balanced, plus install opinionated libraries, integrate into architecture, set up tooling. | Add state management, introduce an ORM, install and configure vitest. |
 
 Risk rationale:
 - **Writing bespoke UI inline** is not zero-risk: it breaks visual consistency, misses accessibility guarantees, duplicates effort, and may lack edge-case handling. Prefer installing a registry component.
@@ -48,9 +48,10 @@ See `examples.md` for full escalation dialogues.
 
 1. If user says "no installs", "existing code only", "don't add anything" → use `scope: targeted`.
 2. If user says "personal project", "greenfield", "from scratch", "go all in" → ask: "This may set up opinionated tooling and integrate libraries with your chosen stack — is `scope: full` what you want, or would you prefer a lighter touch?" If they confirm full, use `scope: full` and load `recommended-defaults.md` for stack conventions.
-3. If user says nothing about scope → use `scope: liberal` (default).
-4. If unsure, ask: "Scope: targeted (code + registry components), liberal (default, + required deps), balanced (+ elective deps), or full (+ integration, tooling)?"
-5. Once determined, announce the scope to the user: "Using scope: <level>."
+3. If user names a specific stack (e.g., "new Next.js app with PostgreSQL") but doesn't specify scope → ask: "You've named a stack — I can set things up with recommended defaults (scope: full) or just add code without extra tooling (scope: liberal). Which do you prefer?"
+4. If user says nothing about scope → use `scope: liberal` (default).
+5. If unsure, ask: "Scope: targeted (code + registry components), liberal (default, + required deps), balanced (+ elective deps), or full (+ integration, tooling)?"
+6. Once determined, announce the scope to the user: "Using scope: <level>."
 
 ## Core Rules
 
@@ -89,7 +90,7 @@ Before writing any code, check whether the project already has a utility, helper
 - **Required utility deps** [liberal-safe]: If the feature genuinely requires a simple utility library that isn't installed and cannot be reasonably implemented from scratch (e.g., `uuid`, `date-fns` methods, `zod` schemas), install it. Always check stdlib and existing deps first. Notify the user: "Installing X — required for this feature."
 - **Elective utility deps** [balanced-safe]: For convenience libraries that could reasonably be replaced with custom code, only install in `scope: balanced` or higher.
 - **Opinionated library integration** [full-only]: For libraries that require non-trivial integration patterns (state management, ORM, DI, HTTP client setup), you need `scope: full`. Must first search the codebase for how similar integrations are done. If no examples exist, ask the user to supply a convention before proceeding.
-- **Use existing UI components** [targeted-safe]: If the project uses a component library (shadcn/ui, Radix, MUI, Chakra, Ant Design, Tailwind UI, etc.) or has a `components/` directory with reusable primitives, use those instead of writing raw HTML elements. Grep the components folder for existing Button, Dialog, Input, Select, Table, etc. before inlining their markup. If the project has added components from a registry-based library (shadcn/ui, Ark UI, etc.) but the specific component you need hasn't been installed yet, run the library's CLI to add it. These are code-generation commands that copy source into the project without modifying any dep manifest (no `package.json`, `Cargo.toml`, `requirements.txt` changes). Only check for a dep manifest edit before running; if the CLI might touch one, escalate to the user.
+- **Use existing UI components** [targeted-safe]: If the project uses a component library (shadcn/ui, Radix, MUI, Chakra, Ant Design, Tailwind UI, etc.) or has a `components/` directory with reusable primitives, use those instead of writing raw HTML elements. Grep the components folder for existing Button, Dialog, Input, Select, Table, etc. before inlining their markup. If the project has added components from a registry-based library (shadcn/ui, Ark UI, etc.) but the specific component you need hasn't been installed yet, run the library's CLI to add it. These are code-generation commands that copy source into the project without modifying any dep manifest (no `package.json`, `Cargo.toml`, `requirements.txt` changes). Before running the CLI, verify it won't modify a dependency manifest. If the CLI supports a `--dry-run` flag, use it to check. If uncertain or the CLI might touch a manifest, escalate to the user.
 - **Copied code attribution** [targeted-safe]: If you adapt code from Stack Overflow, docs, or open-source projects, include a comment with the source URL and ensure the license permits use in this project.
 
 ### 4. Full Error Handling [targeted-safe]
@@ -105,15 +106,14 @@ Before writing any code, check whether the project already has a utility, helper
 - All function parameters and return values must be typed. Use `interface` or `type` aliases (or your language's equivalent) for compound types; inline annotations for simple ones.
 - Avoid `any`. If you must use it, document the compelling reason inline. Prefer `unknown` with type narrowing when the type is genuinely unknown.
 - Generic type parameters (`<T>`) must be constrained when used with non-trivial operations.
-- Exported types must have JSDoc (or equivalent doc comment) explaining their purpose.
 
-### 6. Tests for Every Public Path [targeted-safe below full; full-only for scaffold]
+### 6. Tests for Every Public Path
 
-Tests only apply when the project already has a test framework configured. At `scope: full`, you may install and configure a test framework if the user has confirmed the choice — do not scaffold a test framework below `scope: full`. If the project has no tests at all, write code defensively instead (Rules 4 and 9) and note the lack of test coverage.
+Writing tests is `[targeted-safe]`, but only when the project already has a test framework configured. Scaffolding a new test framework is `[full-only]` — do not install or configure a test framework below `scope: full`, and only proceed if the user has confirmed the choice. If the project has no tests at all, write code defensively instead (Rules 4 and 9) and note the lack of test coverage.
 
 - Every exported function, component, API route, and utility must have at least one test (only if a test framework already exists).
 - Cover: happy path, error path (e.g., network failure, invalid input), and edge cases (empty arrays, nullish values, boundary conditions).
-- Tests must be in the same language/framework as the project's existing test suite.
+- Tests must be in the same language/framework as the project's existing test suite. For projects with multiple test frameworks (e.g., Vitest for frontend, pytest for backend), use the framework associated with the code's runtime. If the code spans runtimes, default to the project's primary framework (the one with the most test files).
 - Test files must be valid, importable, and runnable — no `it.todo("...")` or empty `describe` blocks.
 - Before writing a test, read at least one existing test file to confirm the framework, assertion style, mock patterns, and file placement. If no test files exist yet, read the test framework's config or docs to infer conventions. Do not guess.
 
@@ -184,6 +184,7 @@ You MUST verify every item on this list before delivering code. If any item fail
 - [ ] `npm run typecheck` / `mypy` / equivalent type checker passes (only if the project already has it configured; skip otherwise). For multi-language projects, check each language's type checker.
 - [ ] New code does not add dependencies beyond what the current scope allows (scope compliance).
 - [ ] Existing project utilities and helpers were checked before writing new ones (Rule 3).
+- [ ] Well-known open-source libraries were checked before implementing non-trivial functionality from scratch (Rule 3).
 - [ ] Performance considerations were applied (Rule 10): no N+1 queries, pagination for lists over 100 items, event loop not blocked.
 - [ ] Dead code or unused imports encountered during modification were removed.
 - [ ] Dependencies that became unused after changes (e.g., replacing lodash with native alternatives) were removed.
