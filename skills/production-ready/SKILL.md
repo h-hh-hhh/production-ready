@@ -6,6 +6,7 @@ description: >-
   must be fully implemented, typed, error-handled, and ready for review. Use
   this skill when the user explicitly asks for production-ready, complete,
   shippable code.
+license: MIT
 ---
 
 This skill ensures every piece of code you write is genuinely production-ready: fully implemented, properly typed, error-handled, tested (per scope), and free of placeholder patterns. For this skill, "production-ready" means code that is complete, handles errors, has appropriate test coverage for its scope, and matches the project's existing conventions. Invest effort proportional to the change's complexity — a trivial one-line fix does not require adding a test suite or restructuring the project. The user has explicitly asked for shippable code — treat any stub as a defect.

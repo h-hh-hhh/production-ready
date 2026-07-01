@@ -1,0 +1,12 @@
+{
+  "$schema": "https://skills.sh/schemas/skills.sh.schema.json",
+  "groupings": [
+    {
+      "title": "Code Quality",
+      "description": "Skills for enforcing production-quality code standards across any stack.",
+      "skills": [
+        "production-ready"
+      ]
+    }
+  ]
+}
